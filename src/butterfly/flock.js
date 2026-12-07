@@ -30,15 +30,13 @@ export class ButterflyFlock {
     this.totalSips = 0;
     this.danceTimer = 0;
 
-    // 首發夢幻陣容（日行名蝶＋枯葉蝶＋透翅蝶＋夜行月亮蛾＆皇蛾）
-    const starters = ['morpho', 'birdwing', 'monarch', 'dead_leaf', 'glasswing', 'emerald', 'luna_moth', 'atlas_moth'];
-    for (const id of starters) {
-      this._spawnById(id, true);
-    }
-
-    // 預置 2 隻不同成長進度的毛毛蟲／垂蛹在左右寄主葉上，開啟就能觀察變態！
-    this._spawnLarva(0, 'helena', 30);
-    this._spawnLarva(1, 'sunset_moth', 76);
+    // 真實養蝶體驗：一開缸全部從「毛毛蟲與翡翠金蛹」開始培育，不預先塞滿成蟲！
+    // 5 個錯開進度的幼蛹分佈在各葉片上（第 1 顆金蛹約 3~4 秒後就會在眼前破蛹羽化！）
+    this._spawnLarva(0, 'morpho', LIFECYCLE_CONFIG.totalDurationSec - 3.5);
+    this._spawnLarva(1, 'birdwing', LIFECYCLE_CONFIG.totalDurationSec - 14);
+    this._spawnLarva(2, 'monarch', LIFECYCLE_CONFIG.larvaDurationSec - 9);
+    this._spawnLarva(3, 'dead_leaf', LIFECYCLE_CONFIG.larvaDurationSec * 0.52);
+    this._spawnLarva(4, 'luna_moth', LIFECYCLE_CONFIG.larvaDurationSec * 0.22);
   }
 
   _spawnById(speciesId, initial = false, opts = {}) {
@@ -105,19 +103,44 @@ export class ButterflyFlock {
     });
   }
 
+  _findFreeHostSlot() {
+    const used = new Set(this.larvae.map((l) => l.hostSlot));
+    const total = this.habitat.leaves.filter((l) => l.hasHost).length || 6;
+    for (let i = 0; i < total; i++) {
+      if (!used.has(i)) return i;
+    }
+    return -1;
+  }
+
   addSpecies(speciesId) {
+    if (this.butterflies.length + this.larvae.length >= this.maxButterflies + LIFECYCLE_CONFIG.maxLarvae) {
+      return { ok: false, reason: `蝴蝶籠已達上限（最多 ${this.maxButterflies} 隻成蟲與 ${LIFECYCLE_CONFIG.maxLarvae} 隻幼蛹）` };
+    }
+    const freeSlot = this._findFreeHostSlot();
+    if (freeSlot >= 0 && this.larvae.length < LIFECYCLE_CONFIG.maxLarvae) {
+      this._spawnLarva(freeSlot, speciesId, LIFECYCLE_CONFIG.larvaDurationSec * 0.35);
+      const lv = this.larvae[this.larvae.length - 1];
+      this.habitat.spawnFloatingIcon(lv.x, lv.y - 16, '🐛', lv.species.palette.core);
+      return { ok: true, isLarva: true, larva: lv };
+    }
     if (this.butterflies.length >= this.maxButterflies) {
       return { ok: false, reason: `蝴蝶籠已達上限（最多 ${this.maxButterflies} 隻）` };
     }
     const b = this._spawnById(speciesId, false);
     this.habitat.spawnScaleDust(b.x, b.y, b.species.palette.core, 8);
-    return { ok: true, butterfly: b };
+    return { ok: true, isLarva: false, butterfly: b };
   }
 
   removeSpecies(speciesId) {
     for (let i = this.butterflies.length - 1; i >= 0; i--) {
       if (this.butterflies[i].species.id === speciesId) {
         this.butterflies.splice(i, 1);
+        return true;
+      }
+    }
+    for (let i = this.larvae.length - 1; i >= 0; i--) {
+      if (this.larvae[i].species.id === speciesId) {
+        this.larvae.splice(i, 1);
         return true;
       }
     }
@@ -129,14 +152,27 @@ export class ButterflyFlock {
     for (const b of this.butterflies) {
       counts[b.species.id] = (counts[b.species.id] || 0) + 1;
     }
+    for (const lv of this.larvae) {
+      counts[lv.species.id] = (counts[lv.species.id] || 0) + 1;
+    }
     return counts;
   }
 
   applyPreset(speciesIds) {
     this.butterflies = [];
-    for (const id of speciesIds.slice(0, this.maxButterflies)) {
-      this._spawnById(id, true);
-    }
+    this.larvae = [];
+    const list = speciesIds.slice(0, LIFECYCLE_CONFIG.maxLarvae);
+    const ages = [
+      LIFECYCLE_CONFIG.totalDurationSec - 3.0,
+      LIFECYCLE_CONFIG.totalDurationSec - 12.0,
+      LIFECYCLE_CONFIG.larvaDurationSec - 6.0,
+      LIFECYCLE_CONFIG.larvaDurationSec * 0.65,
+      LIFECYCLE_CONFIG.larvaDurationSec * 0.35,
+      LIFECYCLE_CONFIG.larvaDurationSec * 0.12,
+    ];
+    list.forEach((id, idx) => {
+      this._spawnLarva(idx, id, ages[idx % ages.length]);
+    });
   }
 
   // ☀️/🌙 日夜切換時的鮮明生態反應！

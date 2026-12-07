@@ -148,6 +148,7 @@ const PHRASE_RULES = [
   [/區網/, 'LAN'],
   [/彩蝶 (\d+) · 幼蛹 (\d+) · 花蜜 (\d+) · 共舞 (\d+)/, 'Butterflies $1 · Larvae $2 · Nectar $3 · Dances $4'],
   [/已切換花蜜：/, 'Nectar: '],
+  [/放入了一隻 (.+) 毛毛蟲，準備啃葉結蛹！/, 'Added $1 caterpillar to munch & pupate!'],
   [/放入了一隻 (.+)！/, 'Released $1!'],
   [/已切換：陽光熱帶花房/, 'Theme: Sunlit Conservatory'],
   [/已切換：夢幻月光花谷/, 'Theme: Moonlit Glen'],

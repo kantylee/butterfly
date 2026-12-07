@@ -131,9 +131,9 @@ export const LIFECYCLE_CONFIG = {
   totalDurationSec: 120,
   larvaDurationSec: 85,
   chrysalisDurationSec: 35,
-  maxLarvae: 2,
-  mistGrowthBoostSec: 5.0,
-  nectarGrowthBoostSec: 3.0,
+  maxLarvae: 6,
+  mistGrowthBoostSec: 8.0,
+  nectarGrowthBoostSec: 4.0,
   mistSizeBonusPerSpray: 0.035,
   maxMistSizeBonus: 0.22,
 };

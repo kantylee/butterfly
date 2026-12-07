@@ -309,7 +309,11 @@ function buildSpeciesPanel() {
     btnPlus.addEventListener('click', () => {
       const res = flock.addSpecies(s.id);
       if (!res.ok) { showToast(`⚠️ ${res.reason}`); return; }
-      showToast(`🦋 放入了一隻 ${s.name}！`);
+      if (res.isLarva) {
+        showToast(`🐛 放入了一隻 ${s.name} 毛毛蟲，準備啃葉結蛹！`);
+      } else {
+        showToast(`🦋 放入了一隻 ${s.name}！`);
+      }
       refreshSpeciesCounts();
     });
 

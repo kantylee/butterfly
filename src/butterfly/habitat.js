@@ -207,14 +207,14 @@ export class ButterflyHabitat {
       { x: w * 0.81, y: gY - 146, stemBotX: w * 0.84, stemBotY: gY - 135, color: '#ff92d0', glow: '#b8257a', r: 12, phase: 5.2 },
     ];
 
-    // 停棲葉片＆毛毛蟲／垂蛹寄主葉位置（固定在藤蔓與枝條上）
+    // 6 片停棲＆寄主綠葉（全部可讓毛毛蟲啃食與倒掛結成翡翠金蛹！）
     this.leaves = [
       { x: w * 0.25, y: gY - 166, angle: -0.22, hasHost: true },
       { x: w * 0.74, y: gY - 176, angle: 0.24,  hasHost: true },
-      { x: w * 0.38, y: gY - 228, angle: -0.14, hasHost: false },
-      { x: w * 0.62, y: gY - 228, angle: 0.14,  hasHost: false },
-      { x: w * 0.16, y: gY - 78,  angle: -0.35, hasHost: false },
-      { x: w * 0.84, y: gY - 82,  angle: 0.35,  hasHost: false },
+      { x: w * 0.38, y: gY - 228, angle: -0.14, hasHost: true },
+      { x: w * 0.62, y: gY - 228, angle: 0.14,  hasHost: true },
+      { x: w * 0.16, y: gY - 78,  angle: -0.35, hasHost: true },
+      { x: w * 0.84, y: gY - 82,  angle: 0.35,  hasHost: true },
     ];
 
     // 底部左側熟果花蜜盤 ＋ 右側濕泥礦物水窪（Puddling）
