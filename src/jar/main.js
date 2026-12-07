@@ -296,8 +296,9 @@ link.on(MSG_TYPE.METAMORPHOSIS, (data) => {
   if (data?.stage === 'adult') {
     if (navigator.vibrate) navigator.vibrate([15, 25, 15, 25, 30]);
     jarAudio.play('celebrate');
-    const mmText = data.wingspanMm ? `（翼展 ${Number(data.wingspanMm).toFixed(1)} mm）` : '';
-    showFeedback(`✨ ${data.species}破蛹羽化晾乾翅膀${mmText}！`);
+    const mmText = data.lengthMm ? `（翼展 ${Number(data.lengthMm).toFixed(1)} mm）` : (data.wingspanMm ? `（翼展 ${Number(data.wingspanMm).toFixed(1)} mm）` : '');
+    const varTag = data.variant === 'gold' ? ' ✨金箔異色' : (data.variant === 'stardust' ? ' 🌌星塵異色' : '');
+    showFeedback(`✨ ${data.species}${varTag}破蛹羽化${mmText}！`);
   } else {
     if (navigator.vibrate) navigator.vibrate([12, 22, 12]);
     jarAudio.play('chrysalis');

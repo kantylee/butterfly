@@ -6,6 +6,7 @@
 
 import { BUTTERFLY_CONFIG, GLOW_PALETTE } from '../shared/config.js';
 import { glowCircle, glowDot, glowLine, glowStroke } from './glow-draw.js';
+import { drawEmptyShell } from './species.js';
 
 export class ButterflyHabitat {
   constructor() {
@@ -32,13 +33,19 @@ export class ButterflyHabitat {
 
     this.vines = [];
     this.flowers = [];
+    this.nightFlowers = [];
     this.leaves = [];
     this.fruitDish = { x: 0, y: 0, rx: 38 };
     this.puddle = { x: 0, y: 0, rx: 56, level: 0.72 };
 
+    this.pollinationCount = 0;
+    this.extraBlooms = 0;
+
     this.motes = [];
     this.petals = [];
     this.scales = [];
+    this.leafChips = [];
+    this.emptyShells = [];
     this.mistDrops = [];
     this.glassDrops = [];
     this.floatingIcons = [];
@@ -167,6 +174,59 @@ export class ButterflyHabitat {
     });
   }
 
+  spawnLeafChip(x, y) {
+    if (this.leafChips.length >= 24) this.leafChips.shift();
+    this.leafChips.push({
+      x: x + (Math.random() - 0.5) * 8,
+      y: y + 1,
+      vx: (Math.random() - 0.5) * 18,
+      vy: 14 + Math.random() * 20,
+      r: 1.3 + Math.random() * 1.1,
+      life: 0.8 + Math.random() * 0.4,
+    });
+  }
+
+  spawnEmptyShell(x, y, species) {
+    if (this.emptyShells.length >= 6) this.emptyShells.shift();
+    this.emptyShells.push({
+      x,
+      y,
+      color: species?.palette?.core || '#8effc4',
+      life: 7.5,
+      maxLife: 7.5,
+      phase: Math.random() * Math.PI * 2,
+    });
+  }
+
+  pollinateFlower(idx) {
+    const fl = this.flowers[idx];
+    if (!fl) return false;
+    fl.bloomPulse = 1.0;
+    this.pollinationCount++;
+    this.spawnScaleDust(fl.x, fl.y, '#ffe878', 5);
+    if (this.pollinationCount % 4 === 0 && this.extraBlooms < 3) {
+      this.extraBlooms++;
+      const w = this.w;
+      const gY = this.groundY;
+      const spots = [
+        { x: w * 0.36, y: gY - 76, stemBotX: w * 0.37, stemBotY: gY + 4, color: '#ffa8e2', glow: '#c92e8e', r: 12 },
+        { x: w * 0.56, y: gY - 128, stemBotX: w * 0.55, stemBotY: gY + 4, color: '#82ffd2', glow: '#14a872', r: 13 },
+        { x: w * 0.69, y: gY - 78, stemBotX: w * 0.68, stemBotY: gY + 4, color: '#ffe078', glow: '#d48c00', r: 12 },
+      ];
+      const sp = spots[(this.extraBlooms - 1) % spots.length];
+      this.flowers.push({ ...sp, phase: Math.random() * Math.PI * 2, bloomPulse: 1.2 });
+      this.spawnFloatingIcon(sp.x, sp.y - 18, '🌸', sp.color);
+      return true;
+    }
+    return false;
+  }
+
+  getNightFlowerPos(idx, timeSec) {
+    const nf = this.nightFlowers[idx % this.nightFlowers.length];
+    const sway = Math.sin(timeSec * 1.4 + nf.phase) * (2.2 + this.breezePower * 8);
+    return { x: nf.x + sway, y: nf.y, fl: nf };
+  }
+
   _rebuildGeometry() {
     const w = this.w;
     const gY = this.groundY;
@@ -198,13 +258,20 @@ export class ButterflyHabitat {
 
     // 7 朵紮根花圃與藤蔓的搖曳蜜源花叢（蝴蝶可停駐吸蜜！）
     this.flowers = [
-      { x: w * 0.19, y: gY - 152, stemBotX: w * 0.16, stemBotY: gY - 122, color: '#ff8cc6', glow: '#c92478', r: 12, phase: 0.3 },
-      { x: w * 0.33, y: gY - 156, stemBotX: w * 0.30, stemBotY: gY - 164, color: '#ffd066', glow: '#d47c00', r: 11, phase: 1.2 },
-      { x: w * 0.44, y: gY - 92,  stemBotX: w * 0.42, stemBotY: gY + 4,   color: '#ff7aa8', glow: '#bf1b5b', r: 14, phase: 2.1 },
-      { x: w * 0.53, y: gY - 114, stemBotX: w * 0.52, stemBotY: gY + 4,   color: '#c98aff', glow: '#6c2bd9', r: 15, phase: 2.9 },
-      { x: w * 0.62, y: gY - 86,  stemBotX: w * 0.63, stemBotY: gY + 4,   color: '#ffaa55', glow: '#c95200', r: 13, phase: 3.7 },
-      { x: w * 0.71, y: gY - 170, stemBotX: w * 0.74, stemBotY: gY - 180, color: '#80eaff', glow: '#1488c9', r: 11, phase: 4.5 },
-      { x: w * 0.81, y: gY - 146, stemBotX: w * 0.84, stemBotY: gY - 135, color: '#ff92d0', glow: '#b8257a', r: 12, phase: 5.2 },
+      { x: w * 0.19, y: gY - 152, stemBotX: w * 0.16, stemBotY: gY - 122, color: '#ff8cc6', glow: '#c92478', r: 12, phase: 0.3, bloomPulse: 0 },
+      { x: w * 0.33, y: gY - 156, stemBotX: w * 0.30, stemBotY: gY - 164, color: '#ffd066', glow: '#d47c00', r: 11, phase: 1.2, bloomPulse: 0 },
+      { x: w * 0.44, y: gY - 92,  stemBotX: w * 0.42, stemBotY: gY + 4,   color: '#ff7aa8', glow: '#bf1b5b', r: 14, phase: 2.1, bloomPulse: 0 },
+      { x: w * 0.53, y: gY - 114, stemBotX: w * 0.52, stemBotY: gY + 4,   color: '#c98aff', glow: '#6c2bd9', r: 15, phase: 2.9, bloomPulse: 0 },
+      { x: w * 0.62, y: gY - 86,  stemBotX: w * 0.63, stemBotY: gY + 4,   color: '#ffaa55', glow: '#c95200', r: 13, phase: 3.7, bloomPulse: 0 },
+      { x: w * 0.71, y: gY - 170, stemBotX: w * 0.74, stemBotY: gY - 180, color: '#80eaff', glow: '#1488c9', r: 11, phase: 4.5, bloomPulse: 0 },
+      { x: w * 0.81, y: gY - 146, stemBotX: w * 0.84, stemBotY: gY - 135, color: '#ff92d0', glow: '#b8257a', r: 12, phase: 5.2, bloomPulse: 0 },
+    ];
+
+    // 3 朵僅於🌙月光深夜綻放的微光夜來香（吸引月亮蛾與皇蛾！）
+    this.nightFlowers = [
+      { x: w * 0.24, y: gY - 68, stemBotX: w * 0.24, stemBotY: gY + 4, r: 12, phase: 0.8 },
+      { x: w * 0.49, y: gY - 76, stemBotX: w * 0.49, stemBotY: gY + 4, r: 13, phase: 2.4 },
+      { x: w * 0.78, y: gY - 72, stemBotX: w * 0.78, stemBotY: gY + 4, r: 12, phase: 4.1 },
     ];
 
     // 6 片停棲＆寄主綠葉（全部可讓毛毛蟲啃食與倒掛結成翡翠金蛹！）
@@ -277,6 +344,23 @@ export class ButterflyHabitat {
       s.y += s.vy * dt;
       s.life -= dt;
       if (s.life <= 0) this.scales.splice(i, 1);
+    }
+
+    for (let i = this.leafChips.length - 1; i >= 0; i--) {
+      const c = this.leafChips[i];
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      c.life -= dt;
+      if (c.life <= 0 || c.y > this.groundY + 4) this.leafChips.splice(i, 1);
+    }
+
+    for (let i = this.emptyShells.length - 1; i >= 0; i--) {
+      this.emptyShells[i].life -= dt;
+      if (this.emptyShells[i].life <= 0) this.emptyShells.splice(i, 1);
+    }
+
+    for (const fl of this.flowers) {
+      if (fl.bloomPulse > 0) fl.bloomPulse = Math.max(0, fl.bloomPulse - dt * 1.4);
     }
 
     for (let i = this.mistDrops.length - 1; i >= 0; i--) {
@@ -420,15 +504,17 @@ export class ButterflyHabitat {
       ctx.restore();
     }
 
-    // 7 朵搖曳蜜源花叢（含花莖、五瓣花冠與亮金花蕊）
+    // 7+ 朵搖曳蜜源花叢（含花莖、五瓣花冠與亮金花蕊＋授粉綻放光暈）
     for (let i = 0; i < this.flowers.length; i++) {
       const { x, y, fl } = this.getFlowerPos(i, timeSec);
+      const pulseScale = 1 + (fl.bloomPulse || 0) * 0.28;
       glowStroke(ctx, '#68d486', '#167a40', 2.2, 5, () => {
         ctx.moveTo(fl.stemBotX, fl.stemBotY);
         ctx.quadraticCurveTo((fl.stemBotX + x) * 0.5, (fl.stemBotY + y) * 0.5 + 10, x, y + 4);
       });
       ctx.save();
       ctx.translate(x, y);
+      ctx.scale(pulseScale, pulseScale);
       for (let p = 0; p < 5; p++) {
         const a = (p * Math.PI * 2) / 5 + Math.sin(timeSec * 0.8 + fl.phase) * 0.06;
         ctx.save();
@@ -439,13 +525,40 @@ export class ButterflyHabitat {
         ctx.ellipse(fl.r * 0.62, 0, fl.r * 0.58, fl.r * 0.34, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.globalAlpha = 0.92;
-        glowStroke(ctx, fl.color, fl.glow, 1.35, 7, () => {
+        glowStroke(ctx, fl.color, fl.glow, 1.35, 7 + (fl.bloomPulse || 0) * 8, () => {
           ctx.ellipse(fl.r * 0.62, 0, fl.r * 0.58, fl.r * 0.34, 0, 0, Math.PI * 2);
         });
         ctx.restore();
       }
       glowDot(ctx, 0, 0, 3.2, '#fff5a8', '#ffae00', 8);
       ctx.restore();
+    }
+
+    // 🌙 夜晚限定綻放的微光「月光夜來香」（專門吸引月亮蛾與皇蛾！）
+    if (this.dayMix < 0.78) {
+      const nightOpen = Math.min(1, (0.78 - this.dayMix) / 0.65);
+      for (let i = 0; i < this.nightFlowers.length; i++) {
+        const { x, y, fl } = this.getNightFlowerPos(i, timeSec);
+        ctx.save();
+        ctx.globalAlpha = nightOpen * 0.92;
+        glowStroke(ctx, '#68d4a6', '#167a5a', 1.8, 5, () => {
+          ctx.moveTo(fl.stemBotX, fl.stemBotY);
+          ctx.lineTo(x, y + 4);
+        });
+        ctx.translate(x, y);
+        ctx.scale(0.5 + nightOpen * 0.55, 0.5 + nightOpen * 0.55);
+        for (let p = 0; p < 6; p++) {
+          const a = (p * Math.PI * 2) / 6 + timeSec * 0.12;
+          ctx.save();
+          ctx.rotate(a);
+          glowStroke(ctx, '#e2fbff', '#62d8ff', 1.3, 10, () => {
+            ctx.ellipse(fl.r * 0.58, 0, fl.r * 0.54, fl.r * 0.24, 0, 0, Math.PI * 2);
+          });
+          ctx.restore();
+        }
+        glowDot(ctx, 0, 0, 3.2, '#ffffff', '#7effd4', 12);
+        ctx.restore();
+      }
     }
 
     // 底部花圃泥土層
@@ -504,6 +617,19 @@ export class ButterflyHabitat {
       ctx.beginPath();
       ctx.ellipse(0, 0, p.size * 1.4, p.size * 0.75, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
+    }
+
+    // 枝條下破蛹留下的半透明空蛹殼
+    for (const sh of this.emptyShells) {
+      drawEmptyShell(ctx, sh, timeSec);
+    }
+
+    // 毛毛蟲啃葉飄落的翠綠小葉屑
+    for (const c of this.leafChips) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(0.85, c.life * 1.2);
+      glowDot(ctx, c.x, c.y, c.r, '#9effa8', '#1e9c44', 4);
       ctx.restore();
     }
 

@@ -36,6 +36,7 @@ const btnQr = document.getElementById('btn-qr');
 
 const speciesPanel = document.getElementById('species-panel');
 const speciesListEl = document.getElementById('species-list');
+const collectionBadgeEl = document.getElementById('collection-badge');
 const btnCloseSpecies = document.getElementById('btn-close-species');
 const presetButtons = document.querySelectorAll('.preset-btn');
 
@@ -92,11 +93,16 @@ const flock = new ButterflyFlock(habitat, nectar, {
   onMetamorphosis: (info) => {
     audio.playSparkle();
     if (info.stage === 'adult') {
-      showToast(`✨ ${info.species}破蛹羽化晾乾翅膀（翼展 ${info.wingspanMm.toFixed(1)} mm）！`);
+      const varTag = info.variant === 'gold' ? ' ✨【稀有金箔閃光型】' : (info.variant === 'stardust' ? ' 🌌【稀有星塵異色型】' : '');
+      showToast(`✨ ${info.species}${varTag}破蛹羽化（翼展 ${info.wingspanMm.toFixed(1)} mm）！`);
     } else {
       showToast(`💚 ${info.species}開始在枝條下結成翡翠金蛹！`);
     }
     link.send(MSG_TYPE.METAMORPHOSIS, info, 'jar');
+  },
+  onBloom: (info) => {
+    audio.playLand();
+    showToast(`🌸 授粉成功！花圃盛開了一朵新花（共 ${info.totalBlooms} 朵）！`);
   },
 });
 
@@ -333,6 +339,10 @@ function refreshSpeciesCounts() {
     ref.row.classList.toggle('present', n > 0);
     ref.btnMinus.disabled = n === 0;
   }
+  if (collectionBadgeEl) {
+    const st = flock.getStats();
+    collectionBadgeEl.textContent = `✨ 已羽化圖鑑 ${st.eclosedCount} / 12 · 最大翼展 ${st.recordWingspanMm.toFixed(1)} mm`;
+  }
 }
 
 function toggleSpeciesPanel(force) {
@@ -476,14 +486,19 @@ function updateInfoCard(pick) {
   }
   const { kind, entity } = pick;
   if (kind === 'larva') {
-    const pct = Math.round((entity.stage === 'chrysalis' ? entity.pupaProgress : entity.progress) * 100);
+    const isEgg = entity.stage === 'egg';
+    const isPupa = entity.stage === 'chrysalis';
+    const pct = Math.round((isEgg ? entity.eggProgress : (isPupa ? entity.pupaProgress : entity.progress)) * 100);
+    const icon = isEgg ? '🥚' : (isPupa ? '💚' : '🐛');
+    const stageName = isEgg ? '珍珠蝶卵' : (isPupa ? '翡翠金蛹' : '幼蟲');
     infoCardEl.innerHTML =
-      `<div class="bc-head"><span>${entity.stage === 'chrysalis' ? '💚' : '🐛'} ${entity.species.name}</span></div>` +
-      `<div class="bc-meta"><span>${entity.stage === 'chrysalis' ? '翡翠金蛹' : '幼蟲'} ${pct}%</span></div>` +
+      `<div class="bc-head"><span>${icon} ${entity.species.name}</span></div>` +
+      `<div class="bc-meta"><span>${stageName} ${pct}%</span></div>` +
       `<div class="bc-status">${flock.getStatusText(entity, 'larva')}</div>`;
   } else {
+    const varBadge = entity.variant === 'gold' ? ' ✨金箔異色' : (entity.variant === 'stardust' ? ' 🌌星塵異色' : '');
     infoCardEl.innerHTML =
-      `<div class="bc-head"><span>🦋 ${entity.species.name}</span></div>` +
+      `<div class="bc-head"><span>🦋 ${entity.species.name}${varBadge}</span></div>` +
       `<div class="bc-meta"><span>📏 翼展 ${entity.wingspanMm.toFixed(1)} mm</span><span>${entity.species.nocturnal ? '🌙 夜行' : '☀️ 日行'}</span></div>` +
       `<div class="bc-status">${flock.getStatusText(entity, 'butterfly')}</div>`;
   }

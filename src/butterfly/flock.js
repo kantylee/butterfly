@@ -11,6 +11,7 @@ import {
   BUTTERFLY_SPECIES_MAP,
   drawButterfly,
   drawChrysalis,
+  drawEgg,
   drawLarva,
 } from './species.js';
 
@@ -22,21 +23,24 @@ export class ButterflyFlock {
     this.onSip = callbacks.onSip || (() => {});
     this.onLand = callbacks.onLand || (() => {});
     this.onMetamorphosis = callbacks.onMetamorphosis || (() => {});
+    this.onBloom = callbacks.onBloom || (() => {});
 
     this.butterflies = [];
     this.larvae = [];
+    this.eclosedSpecies = new Set();
+    this.recordWingspanMm = 0;
+    this.recordSpeciesName = '';
     this.maxButterflies = 12;
     this.danceCount = 0;
     this.totalSips = 0;
     this.danceTimer = 0;
 
-    // 真實養蝶體驗：一開缸全部從「毛毛蟲與翡翠金蛹」開始培育，不預先塞滿成蟲！
-    // 5 個錯開進度的幼蛹分佈在各葉片上（第 1 顆金蛹約 3~4 秒後就會在眼前破蛹羽化！）
+    // 真實養蝶體驗：一開缸全部從「珍珠蝶卵 → 毛毛蟲 → 翡翠金蛹」開始培育！
     this._spawnLarva(0, 'morpho', LIFECYCLE_CONFIG.totalDurationSec - 3.5);
     this._spawnLarva(1, 'birdwing', LIFECYCLE_CONFIG.totalDurationSec - 14);
     this._spawnLarva(2, 'monarch', LIFECYCLE_CONFIG.larvaDurationSec - 9);
     this._spawnLarva(3, 'dead_leaf', LIFECYCLE_CONFIG.larvaDurationSec * 0.52);
-    this._spawnLarva(4, 'luna_moth', LIFECYCLE_CONFIG.larvaDurationSec * 0.22);
+    this._spawnLarva(4, 'luna_moth', 6.5); // 葉背晶瑩珍珠蝶卵，約 5.5 秒後孵化！
   }
 
   _spawnById(speciesId, initial = false, opts = {}) {
@@ -56,6 +60,7 @@ export class ButterflyFlock {
       species: sp,
       wingspanMm,
       sizeMult,
+      variant: opts.variant || null, // null | 'gold' | 'stardust'
       x,
       y,
       vx: (Math.random() - 0.5) * 40,
@@ -87,19 +92,24 @@ export class ButterflyFlock {
     const spId = speciesId || pool[Math.floor(Math.random() * pool.length)];
     const sp = BUTTERFLY_SPECIES_MAP[spId] || BUTTERFLY_SPECIES[0];
 
+    const eggEnd = LIFECYCLE_CONFIG.eggDurationSec || 12;
+    const pupaStart = LIFECYCLE_CONFIG.larvaDurationSec;
+    const stage = initialAge < eggEnd ? 'egg' : (initialAge >= pupaStart ? 'chrysalis' : 'larva');
+
     this.larvae.push({
       id: `larva-${Math.random().toString(36).slice(2, 7)}`,
       hostSlot,
       species: sp,
-      stage: initialAge >= LIFECYCLE_CONFIG.larvaDurationSec ? 'chrysalis' : 'larva',
+      stage,
       age: initialAge,
       mistCount: 0,
       x: host.x,
       y: host.y - 3,
       dir: Math.random() < 0.5 ? 1 : -1,
       phase: Math.random() * Math.PI * 2,
-      progress: Math.min(1, initialAge / LIFECYCLE_CONFIG.larvaDurationSec),
-      pupaProgress: Math.max(0, (initialAge - LIFECYCLE_CONFIG.larvaDurationSec) / LIFECYCLE_CONFIG.chrysalisDurationSec),
+      eggProgress: Math.min(1, initialAge / eggEnd),
+      progress: Math.max(0, Math.min(1, (initialAge - eggEnd) / (pupaStart - eggEnd))),
+      pupaProgress: Math.max(0, (initialAge - pupaStart) / LIFECYCLE_CONFIG.chrysalisDurationSec),
     });
   }
 
@@ -265,6 +275,7 @@ export class ButterflyFlock {
 
   getStatusText(entity, kind = 'butterfly') {
     if (kind === 'larva') {
+      if (entity.stage === 'egg') return '珍珠蝶卵孵化中';
       return entity.stage === 'chrysalis' ? '倒掛翡翠金蛹變態中' : '葉片啃食成長中';
     }
     if (entity.mode === 'dance') return '螺旋求偶共舞中';
@@ -425,19 +436,36 @@ export class ButterflyFlock {
           continue;
         }
 
-        // 隨機選擇：停在蜜源花蕊吸蜜、去礦物水窪吸水、或繼續優雅巡航！
+        // 隨機選擇：停在蜜源花蕊吸蜜（授粉！）、夜晚去月光夜來香吸蜜、水窪吸水、或葉背產卵！
         const roll = Math.random();
-        if (roll < 0.36 && hab.flowers.length > 0) {
+        if (roll < 0.34 && hab.flowers.length > 0 && !b.species.nocturnal) {
           const fi = Math.floor(Math.random() * hab.flowers.length);
           const fp = hab.getFlowerPos(fi, timeSec);
           if (Math.hypot(b.x - fp.x, b.y - fp.y) < 110) {
             b.mode = 'sip';
             b.flowerIdx = fi;
             b.stateTimer = 2.4 + Math.random() * 2.8;
+            if (hab.pollinateFlower(fi)) {
+              this.onBloom({ totalBlooms: hab.flowers.length });
+            }
             continue;
           }
           b.targetX = fp.x;
           b.targetY = fp.y - 8;
+        } else if (!hab.isDay && b.species.nocturnal && hab.nightFlowers.length > 0 && roll < 0.55) {
+          const nfi = Math.floor(Math.random() * hab.nightFlowers.length);
+          const nfp = hab.getNightFlowerPos(nfi, timeSec);
+          if (Math.hypot(b.x - nfp.x, b.y - nfp.y) < 110) {
+            b.mode = 'sip';
+            b.flowerIdx = -1;
+            b.x = nfp.x;
+            b.y = nfp.y - 8;
+            b.stateTimer = 2.6 + Math.random() * 2.4;
+            hab.spawnScaleDust(nfp.x, nfp.y, '#9effd8', 5);
+            continue;
+          }
+          b.targetX = nfp.x;
+          b.targetY = nfp.y - 8;
         } else if (roll < 0.48 && hab.puddle.level > 0.35 && !b.species.nocturnal) {
           b.targetX = hab.puddle.x + (Math.random() - 0.5) * 44;
           b.targetY = hab.puddle.y - 4;
@@ -446,7 +474,17 @@ export class ButterflyFlock {
             b.stateTimer = 2.8 + Math.random() * 2.5;
             continue;
           }
-        } else if (roll < 0.58 && b.species.leafCamo) {
+        } else if (roll < 0.56 && this.larvae.length < LIFECYCLE_CONFIG.maxLarvae) {
+          const freeSlot = this._findFreeHostSlot();
+          if (freeSlot >= 0) {
+            const nextId = Math.random() < 0.55 ? b.species.id : null;
+            this._spawnLarva(freeSlot, nextId, 0);
+            const lv = this.larvae[this.larvae.length - 1];
+            hab.spawnFloatingIcon(lv.x, lv.y - 14, '🥚', '#e8fff8');
+          }
+          b.targetX = 56 + Math.random() * (hab.w - 112);
+          b.targetY = BUTTERFLY_CONFIG.roofY + 34 + Math.random() * (hab.groundY - 96);
+        } else if (roll < 0.64 && b.species.leafCamo) {
           const lf = hab.leaves[Math.floor(Math.random() * hab.leaves.length)];
           b.mode = 'rest';
           b.x = lf.x; b.y = lf.y;
@@ -468,27 +506,39 @@ export class ButterflyFlock {
       b.x = Math.max(24, Math.min(hab.w - 24, b.x + b.vx * dt));
       b.y = Math.max(BUTTERFLY_CONFIG.roofY + 24, Math.min(hab.groundY - 4, b.y + b.vy * dt));
       if (Math.abs(b.vx) > 6) b.facing = b.vx > 0 ? 1 : -1;
-      if (Math.random() < dt * 1.1) hab.spawnScaleDust(b.x, b.y, b.species.palette.core, 1);
+      const dustRate = b.variant ? 4.2 : 1.1;
+      const dustColor = b.variant === 'gold' ? '#ffe878' : (b.variant === 'stardust' ? '#9cf2ff' : b.species.palette.core);
+      if (Math.random() < dt * dustRate) hab.spawnScaleDust(b.x, b.y, dustColor, 1);
     }
   }
 
   _updateLarvae(dt, timeSec) {
     const hab = this.habitat;
     const hosts = hab.leaves.filter((l) => l.hasHost);
+    const eggEnd = LIFECYCLE_CONFIG.eggDurationSec || 12;
+    const pupaStart = LIFECYCLE_CONFIG.larvaDurationSec;
 
     for (let i = this.larvae.length - 1; i >= 0; i--) {
       const lv = this.larvae[i];
       const host = hosts[lv.hostSlot % hosts.length] || hab.leaves[0];
       lv.age += dt;
 
-      if (lv.stage === 'larva') {
-        lv.progress = Math.min(1, lv.age / LIFECYCLE_CONFIG.larvaDurationSec);
-        // 在寄主葉片上左右輕輕爬行啃葉
+      if (lv.stage === 'egg') {
+        lv.x = host.x;
+        lv.y = host.y - 3;
+        lv.eggProgress = Math.min(1, lv.age / eggEnd);
+        if (lv.age >= eggEnd) {
+          lv.stage = 'larva';
+          hab.spawnFloatingIcon(lv.x, lv.y - 14, '🐛', lv.species.palette.core);
+        }
+      } else if (lv.stage === 'larva') {
+        lv.progress = Math.max(0, Math.min(1, (lv.age - eggEnd) / (pupaStart - eggEnd)));
         lv.x = host.x + Math.sin(timeSec * 0.45 + lv.phase) * 9;
         lv.y = host.y - 3;
         lv.dir = Math.cos(timeSec * 0.45 + lv.phase) >= 0 ? 1 : -1;
+        if (Math.random() < dt * 0.75) hab.spawnLeafChip(lv.x, lv.y);
 
-        if (lv.age >= LIFECYCLE_CONFIG.larvaDurationSec) {
+        if (lv.age >= pupaStart) {
           lv.stage = 'chrysalis';
           lv.x = host.x;
           lv.y = host.y + 4;
@@ -498,12 +548,16 @@ export class ButterflyFlock {
       } else {
         lv.x = host.x;
         lv.y = host.y + 4;
-        lv.pupaProgress = Math.min(1, (lv.age - LIFECYCLE_CONFIG.larvaDurationSec) / LIFECYCLE_CONFIG.chrysalisDurationSec);
+        lv.pupaProgress = Math.min(1, (lv.age - pupaStart) / LIFECYCLE_CONFIG.chrysalisDurationSec);
 
         if (lv.age >= LIFECYCLE_CONFIG.totalDurationSec) {
-          // 破蛹羽化！噴灑夢幻鱗粉並誕生更大翼展的成蟲（先晾翅 3.2 秒再起飛！）
+          // 破蛹羽化！留下半透明空蛹殼，噴灑鱗粉並有機率誕生稀有「金箔／星塵異色」成蟲！
+          hab.spawnEmptyShell(lv.x, lv.y, lv.species);
           const sizeBonus = Math.min(LIFECYCLE_CONFIG.maxMistSizeBonus, (lv.mistCount || 0) * LIFECYCLE_CONFIG.mistSizeBonusPerSpray);
           const sizeMult = 1.0 + sizeBonus;
+          const varChance = LIFECYCLE_CONFIG.variantBaseChance + (lv.mistCount || 0) * LIFECYCLE_CONFIG.variantMistBonus;
+          const variant = Math.random() < varChance ? (Math.random() < 0.5 ? 'gold' : 'stardust') : null;
+
           if (this.butterflies.length >= this.maxButterflies) {
             this.butterflies.shift();
           }
@@ -513,14 +567,23 @@ export class ButterflyFlock {
             mode: 'drying',
             dryingTimer: 3.2,
             sizeMult,
+            variant,
           });
-          hab.spawnScaleDust(nb.x, nb.y, nb.species.palette.core, 16);
-          hab.spawnFloatingIcon(nb.x, nb.y - 26, '🦋', nb.species.palette.core);
-          this.onMetamorphosis({ stage: 'adult', species: nb.species.name, wingspanMm: nb.wingspanMm });
+          this.eclosedSpecies.add(nb.species.id);
+          if (nb.wingspanMm > this.recordWingspanMm) {
+            this.recordWingspanMm = nb.wingspanMm;
+            this.recordSpeciesName = nb.species.name;
+          }
+          const dustCol = variant === 'gold' ? '#ffe878' : (variant === 'stardust' ? '#9cf2ff' : nb.species.palette.core);
+          hab.spawnScaleDust(nb.x, nb.y, dustCol, 18);
+          hab.spawnFloatingIcon(nb.x, nb.y - 26, variant ? '✨' : '🦋', dustCol);
+          this.onMetamorphosis({ stage: 'adult', species: nb.species.name, wingspanMm: nb.wingspanMm, variant });
 
           const slot = lv.hostSlot;
           this.larvae.splice(i, 1);
-          this._spawnLarva(slot, null, 0);
+          if (this.larvae.length < 3) {
+            this._spawnLarva(slot, null, 0);
+          }
         }
       }
     }
@@ -533,15 +596,19 @@ export class ButterflyFlock {
       nectarCount: this.nectar.items.length,
       danceCount: this.danceCount,
       totalSips: this.totalSips,
+      eclosedCount: this.eclosedSpecies.size,
+      recordWingspanMm: this.recordWingspanMm,
+      pollinationCount: this.habitat.pollinationCount,
       tempC: this.habitat.tempC,
       humidity: this.habitat.humidity,
     };
   }
 
   draw(ctx, timeSec) {
-    // 1. 先畫葉片上的毛毛蟲與倒掛翡翠金點垂蛹
+    // 1. 先畫葉片上的珍珠蝶卵、毛毛蟲與倒掛翡翠金點垂蛹
     for (const lv of this.larvae) {
       if (lv.stage === 'chrysalis') drawChrysalis(ctx, lv, timeSec);
+      else if (lv.stage === 'egg') drawEgg(ctx, lv, timeSec);
       else drawLarva(ctx, lv, timeSec);
     }
     // 2. 畫停棲／偽裝／睡覺中的蝴蝶

@@ -199,6 +199,18 @@ export function drawButterfly(ctx, b, timeSec) {
   let glow = sp.palette.glow;
   let accent = sp.palette.accent;
 
+  // ✨ 稀有異色變異：金箔閃光型 / 星塵異色型
+  if (b.variant === 'gold') {
+    core = '#ffe878';
+    glow = '#ff9d00';
+    accent = '#ffffff';
+  } else if (b.variant === 'stardust') {
+    const sh = (timeSec * 64 + b.phase * 40) % 60;
+    core = `hsl(${190 + sh}, 98%, 74%)`;
+    glow = `hsl(${265 + sh * 0.6}, 90%, 56%)`;
+    accent = '#fff5b8';
+  }
+
   // 日落太陽蛾：流動彩虹漸變鱗粉！
   if (sp.iridescent) {
     const hue = (timeSec * 48 + b.phase * 60) % 360;
@@ -317,6 +329,15 @@ export function drawButterfly(ctx, b, timeSec) {
       glowDot(ctx, 12, fwTipY + 5, 1.4, accent, glow, 5);
     }
 
+    // 稀有異色變異專屬閃爍星芒／金箔光邊
+    if (b.variant === 'gold') {
+      glowDot(ctx, 9, fwTipY + 6, 1.7, '#ffffff', '#ffae00', 10);
+      glowDot(ctx, 7, 8, 1.5, '#fff4b8', '#ffae00', 8);
+    } else if (b.variant === 'stardust') {
+      glowDot(ctx, 10, fwTipY + 6, 1.6, '#ffffff', '#7ef2ff', 10);
+      glowDot(ctx, 6, 7, 1.5, '#f2b8ff', '#a25cff', 9);
+    }
+
     ctx.restore();
   }
 
@@ -416,5 +437,46 @@ export function drawChrysalis(ctx, lv, timeSec) {
     ctx.restore();
   }
 
+  ctx.restore();
+}
+
+// 繪製葉背晶瑩珍珠蝶卵（具微光縱肋紋與孵化閃爍）
+export function drawEgg(ctx, lv, timeSec) {
+  const prog = Math.max(0, Math.min(1, lv.eggProgress || 0));
+  const pulse = 0.75 + 0.25 * Math.sin(timeSec * (4 + prog * 6) + lv.phase);
+  const sp = lv.species;
+
+  ctx.save();
+  ctx.translate(lv.x, lv.y - 3);
+  ctx.fillStyle = 'rgba(245, 255, 252, 0.72)';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 4.2, 5.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  glowStroke(ctx, prog > 0.65 ? sp.palette.core : '#f2fff8', sp.palette.glow, 1.4, 9 * pulse, () => {
+    ctx.ellipse(0, 0, 4.2, 5.2, 0, 0, Math.PI * 2);
+    ctx.moveTo(0, -4.8);
+    ctx.lineTo(0, 4.8);
+  });
+  glowDot(ctx, -1.2, -1.8, 1.3, '#ffffff', '#aaf8ff', 6);
+  ctx.restore();
+}
+
+// 繪製破蛹羽化後殘留在枝條下的半透明空蛹殼（隨風輕晃並漸漸淡出）
+export function drawEmptyShell(ctx, sh, timeSec) {
+  const alpha = Math.max(0, Math.min(0.65, (sh.life / sh.maxLife) * 0.75));
+  const sway = Math.sin(timeSec * 2.4 + sh.phase) * 0.12;
+  ctx.save();
+  ctx.translate(sh.x, sh.y);
+  ctx.rotate(sway);
+  ctx.globalAlpha = alpha;
+  glowLine(ctx, 0, -2, 0, 6, '#e2f8ec', '#4ec98a', 1.1, 3);
+  glowStroke(ctx, '#dff8ec', sh.color || '#62d99a', 1.3, 6, () => {
+    ctx.moveTo(0, 5);
+    ctx.bezierCurveTo(7.5, 9, 6.5, 21, 0, 25);
+    ctx.bezierCurveTo(-6.5, 21, -7.5, 9, 0, 5);
+    // 裂開的羽化開口
+    ctx.moveTo(-3, 18);
+    ctx.lineTo(3, 21);
+  });
   ctx.restore();
 }

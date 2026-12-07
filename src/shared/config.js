@@ -126,9 +126,10 @@ export const JAR_CONFIG = {
   sendIntervalMs: 120,
 };
 
-// 2 分鐘蝴蝶變態生命週期設定（毛毛蟲啃葉 85s → 倒掛翡翠金蛹 35s → 破蛹晾翅起飛！）
+// 2 分鐘蝴蝶變態生命週期設定（珍珠蝶卵 12s → 毛毛蟲啃葉 73s → 倒掛翡翠金蛹 35s → 破蛹留空殼＆稀有異色變異！）
 export const LIFECYCLE_CONFIG = {
   totalDurationSec: 120,
+  eggDurationSec: 12,
   larvaDurationSec: 85,
   chrysalisDurationSec: 35,
   maxLarvae: 6,
@@ -136,4 +137,6 @@ export const LIFECYCLE_CONFIG = {
   nectarGrowthBoostSec: 4.0,
   mistSizeBonusPerSpray: 0.035,
   maxMistSizeBonus: 0.22,
+  variantBaseChance: 0.14,
+  variantMistBonus: 0.14,
 };
