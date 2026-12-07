@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D 養蝶道具箱 · 3D Butterfly Toolbox</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/app-icon.svg" />
+  <link rel="stylesheet" href="./styles/jar.css" />
+  <script src="./vendor/peerjs.min.js" defer></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/build/three.module.min.js",
+        "three/addons/": "./vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="jar-stage" class="jar-stage"></div>
+
+  <header class="top-bar">
+    <div class="meter-group">
+      <div class="fill-track" title="花蜜存量">
+        <div id="fill-bar" class="fill-bar"></div>
+      </div>
+      <span id="angle-readout" class="angle-readout">0°</span>
+    </div>
+    <div class="top-actions">
+      <button id="btn-breeze-quick" class="breeze-btn" title="按壓或搖晃手機吹起花瓣微風">🍃 吹微風</button>
+      <button id="btn-jar-sound" class="sound-btn" data-no-i18n="1" title="音效" aria-label="音效">🔊</button>
+      <button id="btn-lang" class="sensor-btn lang-btn" data-no-i18n="1">🌐 EN</button>
+      <button id="btn-sensor" class="sensor-btn">🧭 啟用陀螺儀</button>
+    </div>
+  </header>
+
+  <div id="room-join-bar" class="room-join-bar">
+    <input id="room-input" type="text" maxlength="8" placeholder="輸入蝴蝶籠 4 碼房號" autocomplete="off" />
+    <button id="btn-join-room" class="join-btn">連線</button>
+    <a class="tank-link" href="./index.html">開蝴蝶籠 →</a>
+  </div>
+
+  <div id="feedback-pill" class="feedback-pill"></div>
+
+  <!-- 👆 指尖停棲觸控板 -->
+  <div id="perch-overlay" class="tool-overlay">
+    <div id="perch-pad" class="touch-pad perch-pad">
+      <div class="pad-guide">
+        <span class="big-icon">👆</span>
+        <div>在此移動並停住手指，邀請蝴蝶輕停在你的指尖！</div>
+        <small>手指靜止 0.4 秒後，附近彩蝶會優雅飛來停駐開合雙翅</small>
+      </div>
+      <div id="perch-dot" class="pad-dot"></div>
+    </div>
+  </div>
+
+  <!-- 🍃 微風花扇覆蓋層 -->
+  <div id="breeze-overlay" class="tool-overlay">
+    <button id="btn-big-breeze" class="big-circle-btn breeze">
+      <span class="big-icon">🍃</span>
+      <span>按壓或搖晃手機吹起花瓣微風</span>
+      <small>瞬間吹飛全場停棲彩蝶，讓偽裝中的枯葉蝶展翅現形！</small>
+    </button>
+  </div>
+
+  <!-- 💦 晨露細霧花灑覆蓋層 -->
+  <div id="mist-overlay" class="tool-overlay">
+    <button id="btn-big-mist" class="big-circle-btn mist">
+      <span class="big-icon">💦</span>
+      <span>按壓噴出晨露細霧花灑</span>
+      <small>凝結花瓣與玻璃露珠，加速毛毛蟲結蛹與增大羽化翼展！</small>
+    </button>
+  </div>
+
+  <footer class="controls-dock">
+    <div id="sensor-hint" class="sensor-hint">歪斜手機或左右拖曳瓶身倒花蜜（立起自動補滿）</div>
+
+    <div class="slider-row">
+      <span>◀ 左倒</span>
+      <input id="tilt-slider" type="range" min="-105" max="105" value="0" step="1" aria-label="傾斜角度" />
+      <span>右倒 ▶</span>
+    </div>
+
+    <!-- 5 款花蜜果香與礦物露水 -->
+    <div class="pill-row nectar-grid">
+      <button class="pill active" data-nectar="hibiscus">🌺 扶桑蜜</button>
+      <button class="pill" data-nectar="orange">🍊 甜橙泥</button>
+      <button class="pill" data-nectar="watermelon">🍉 西瓜汁</button>
+      <button class="pill" data-nectar="banana">🍌 香蕉泥</button>
+      <button class="pill" data-nectar="mineral">💧 礦物露</button>
+    </div>
+
+    <!-- 4 大養蝶道具 -->
+    <div class="pill-row tool-row-4">
+      <button class="tool-btn active" data-tool="jar">🍯 花蜜瓶</button>
+      <button class="tool-btn" data-tool="perch">👆 指尖停</button>
+      <button class="tool-btn" data-tool="breeze">🍃 微風扇</button>
+      <button class="tool-btn" data-tool="mist">💦 晨露霧</button>
+    </div>
+  </footer>
+
+  <script type="module" src="./src/jar/main.js"></script>
+</body>
+</html>
