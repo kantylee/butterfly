@@ -1,22 +1,27 @@
-# 🦋 互動蝴蝶籠 Butterfly Conservatory
+# 互動蝴蝶籠 Butterfly Conservatory
 
-零外部硬體需求、純瀏覽器運行的跨屏互動立體花房蝴蝶籠，支援電腦大屏展示＋手機掃碼 3D 養蝶道具箱即時連動。
+放在螢幕上養一整個花房的蝴蝶。電腦開主畫面，手機掃碼就會變成 3D 花蜜道具箱，可以倒花蜜、伸手指讓蝴蝶停上來，或搖手機吹起一陣微風。
 
-- **⚡ Cloudflare Workers 正式版（推薦）**：https://butterfly.kantylee.workers.dev/
-- **📱 手機 3D 養蝶道具箱**：https://butterfly.kantylee.workers.dev/jar
-- **🌐 GitHub Pages 純靜態 P2P 版**：https://kantylee.github.io/butterfly/
+- 線上試玩：https://butterfly.kantylee.workers.dev/
+- 手機道具箱：https://butterfly.kantylee.workers.dev/jar
+- 備用入口（GitHub Pages）：https://kantylee.github.io/butterfly/
 
-## 核心特色
-- **12 種世界名蝶與夢幻夜蛾**：大藍閃蝶、光明女神閃蝶、亞歷山大鳥翼鳳蝶、琉璃翠鳳蝶、藍鳳蝶、帝王蝶、枯葉蝶（合翅枯葉偽裝！）、透翅蝶（半透明水晶翅）、大白斑蝶、日落太陽蛾（流動彩虹鱗粉）、月亮蛾（翡翠雙長飄尾夜飛）、皇蛾。
-- **鮮明日夜花房生態**：☀️ 陽光熱帶花房由日行名蝶吸蜜起舞、在礦物水窪吸水；🌙 夢幻月光花谷時日行蝶收翅安睡（枯葉蝶隱身成枯葉），換月亮蛾與皇蛾在月光流螢間展開巨翼夜飛。
-- **2 分鐘療癒變態生命週期**：葉片毛毛蟲啃葉成長 → 枝條下倒掛翡翠金點垂蛹（Chrysalis）→ 破蛹羽化晾乾翅膀 → 振翅高飛並刷新翼展紀錄（mm）。
-- **💃 群蝶螺旋共舞**：一鍵號召全場蝴蝶圍繞中央花叢跳起螺旋求偶雙飛舞，飄灑閃爍鱗粉與花瓣。
-- **🧰 3D 養蝶道具箱**：傾斜傾倒 5 款花蜜／果香／礦物露水、👆 指尖停棲板（蝴蝶飛來停在指尖開合翅膀）、🍃 微風花扇（吹起花瓣與枯葉蝶現形，支援搖晃手機）、💦 晨露細霧花灑（前景玻璃水珠＋加速羽化），搭配統一零依賴程序化音效引擎 `JarAudioEngine`。
-- **三環境自適應連線**：同頁內嵌（`postMessage`＋`BroadcastChannel`）、Cloudflare Workers Durable Objects WebSocket、GitHub Pages WebRTC P2P、本機 `python3 server.py` 區網 SSE。
-- **中／英雙語即時切換 (`🌐 EN` / `🌐 中文`)**，且 Three.js 與 PeerJS 全面自託管於 `./vendor/`。
+## 裡面有什麼好玩的
 
-## 本機試玩
+- **真的從蟲卵開始養**：開局缸裡沒有成蝶，得看著葉片上的卵孵成毛毛蟲啃葉子、倒掛結成帶金點的翡翠蛹，最後破蛹晾乾翅膀飛起來；還有機會孵出稀有的黃金／星塵變異個體。
+- **12 種日夜蝶蛾**：白天是藍閃蝶、枯葉蝶（合翅會偽裝成枯葉）、透翅蝶等在陽光花房吸蜜並在礦物水窪吸水；切到夜晚換月亮蛾和皇蛾在月光花叢飛出來。
+- **跨屏小互動**：除了手機倒 5 款花蜜露水和噴晨露加速羽化，還能叫蝴蝶停在指尖開合翅膀、一鍵看牠們跳螺旋求偶舞，並記錄每隻破蛹的翼展圖鑑（`X / 12`）。
+
+## 怎麼跑起來
+
+打開上方連結就能直接玩，電腦端側邊也有內嵌 3D 道具箱抽屜，支援中／英文即時切換；同一套程式碼同時相容 Cloudflare Workers（WebSocket）與 GitHub Pages（WebRTC P2P）。
+
+想在本機改程式的話：
+
 ```bash
 python3 server.py
 ```
-開啟 `http://localhost:8000` 即可體驗。
+
+## 同系列生態缸
+
+[魚缸 Aquarium](https://github.com/kantylee/aquarium) · [爬蟲 Terrarium](https://github.com/kantylee/terrarium) · [鳥舍 Aviary](https://github.com/kantylee/aviary) · [甲蟲 Beetle](https://github.com/kantylee/beetle) · **蝴蝶 Butterfly**
