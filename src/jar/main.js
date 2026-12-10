@@ -170,7 +170,6 @@ function triggerBreeze(strength = 1.0) {
       setTimeout(() => el.classList.remove('pulse'), 180);
     }
   }
-  if (navigator.vibrate) navigator.vibrate([12, 20, 12]);
   jarAudio.play('breeze');
   showFeedback('🍃 吹起花瓣微風！枯葉蝶瞬間展翅現形');
 }
@@ -261,7 +260,6 @@ mistBtn.addEventListener('pointerdown', () => {
   link.send(MSG_TYPE.MIST, { xNorm: 0.25 + Math.random() * 0.5, strength: 1.0 }, 'tank');
   mistBtn.classList.add('pulse');
   setTimeout(() => mistBtn.classList.remove('pulse'), 180);
-  if (navigator.vibrate) navigator.vibrate([12, 20, 12]);
   jarAudio.play('mist');
   showFeedback('💦 晨露細霧滋潤花叢！毛毛蟲與金蛹加速成長');
 });
@@ -275,32 +273,27 @@ function showFeedback(text) {
 }
 
 link.on(MSG_TYPE.DANCE, (data) => {
-  if (navigator.vibrate) navigator.vibrate([16, 26, 16]);
   jarAudio.play('celebrate');
   showFeedback(`💃 ${data.dancers} 隻彩蝶展開螺旋求偶共舞！`);
 });
 
 link.on(MSG_TYPE.SIP, (data) => {
-  if (navigator.vibrate) navigator.vibrate(data.isFavorite ? [12, 20, 12] : 10);
   jarAudio.play(data.isFavorite ? 'sipFav' : 'eat');
   showFeedback(data.isFavorite ? `💛 ${data.species} 超愛${data.food}！` : `🌺 ${data.species} · ${data.food}`);
 });
 
 link.on(MSG_TYPE.LAND, (data) => {
-  if (navigator.vibrate) navigator.vibrate(14);
   jarAudio.play('land');
   showFeedback(`👆 ${data.species}輕停在你的指尖上開合雙翅！`);
 });
 
 link.on(MSG_TYPE.METAMORPHOSIS, (data) => {
   if (data?.stage === 'adult') {
-    if (navigator.vibrate) navigator.vibrate([15, 25, 15, 25, 30]);
     jarAudio.play('celebrate');
     const mmText = data.lengthMm ? `（翼展 ${Number(data.lengthMm).toFixed(1)} mm）` : (data.wingspanMm ? `（翼展 ${Number(data.wingspanMm).toFixed(1)} mm）` : '');
     const varTag = data.variant === 'gold' ? ' ✨金箔異色' : (data.variant === 'stardust' ? ' 🌌星塵異色' : '');
     showFeedback(`✨ ${data.species}${varTag}破蛹羽化${mmText}！`);
   } else {
-    if (navigator.vibrate) navigator.vibrate([12, 22, 12]);
     jarAudio.play('chrysalis');
     showFeedback(`💚 ${data.species}開始在枝條下結成翡翠金蛹！`);
   }
